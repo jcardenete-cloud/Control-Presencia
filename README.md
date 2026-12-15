@@ -23,3 +23,11 @@ Aplicación preparada para funcionar con Supabase desde un frontend estático y 
 ## Base de datos
 La interfaz se conecta directamente a Supabase. Si también quieres usar el servidor local, puedes arrancarlo con:
    node server/index.js
+
+## Importar fichajes desde Tragsanet
+La vista de Tragsanet está alojada en otro dominio y el navegador no permite que esta aplicación lea su contenido directamente. Para importar los registros de un día:
+1. Copia de la tabla de Tragsanet únicamente las horas de ese día.
+2. En «Fichajes de hoy», selecciona la fecha correspondiente y pulsa «Importar Tragsanet».
+3. Lee el portapapeles o pega las horas manualmente y confirma la importación.
+
+Las horas se emparejan por orden (entrada/salida). Si queda una hora sin pareja, se crea una entrada en curso. Los fichajes con la misma hora de entrada no se duplican; si ya existía una entrada en curso, se completa con la salida copiada.

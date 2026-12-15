@@ -99,6 +99,10 @@ function App() {
   const [projectionSpecialDays, setProjectionSpecialDays] = useState({});
   const [showSettings, setShowSettings] = useState(false);
   const [showManualEntry, setShowManualEntry] = useState(false);
+  const [showTragsanetImport, setShowTragsanetImport] = useState(false);
+  const [tragsanetImportDate, setTragsanetImportDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [tragsanetImportText, setTragsanetImportText] = useState('');
+  const [isImportingTragsanet, setIsImportingTragsanet] = useState(false);
   const [activeTab, setActiveTab] = useState('today'); // 'today', 'weekly', 'projection'
   const [selectedWeekDate, setSelectedWeekDate] = useState(new Date());
   const [manualTime, setManualTime] = useState(format(new Date(), 'HH:mm'));
@@ -341,6 +345,87 @@ function App() {
       setEditingFichaje(null);
     } catch (err) {
       setError("Error al editar: " + err.message);
+    }
+  };
+
+  const tragsanetTimes = tragsanetImportText.match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/g) || [];
+
+  const readTragsanetClipboard = async () => {
+    try {
+      if (!navigator.clipboard?.readText) {
+        throw new Error('El navegador no permite leer el portapapeles desde esta página.');
+      }
+      setTragsanetImportText(await navigator.clipboard.readText());
+      setError(null);
+    } catch (err) {
+      setError('No se pudo leer el portapapeles. Copia las horas de Tragsanet y pégalas en el cuadro de texto.');
+    }
+  };
+
+  const importTragsanetFichajes = async () => {
+    if (!tragsanetImportDate) {
+      setError('Selecciona el día de los fichajes.');
+      return;
+    }
+
+    if (!tragsanetTimes.length) {
+      setError('No se detectaron horas. Pega las horas de un solo día, por ejemplo: 08:00 10:00 10:15 14:00.');
+      return;
+    }
+
+    const timeToMinutes = (time) => {
+      const [hours, minutes] = time.split(':').map(Number);
+      return hours * 60 + minutes;
+    };
+    if (tragsanetTimes.some((time, index) => index > 0 && timeToMinutes(time) <= timeToMinutes(tragsanetTimes[index - 1]))) {
+      setError('Las horas deben estar en orden cronológico y no repetirse.');
+      return;
+    }
+
+    let created = 0;
+    let completed = 0;
+    let skipped = 0;
+    setIsImportingTragsanet(true);
+    setError(null);
+
+    try {
+      for (let i = 0; i < tragsanetTimes.length; i += 2) {
+        const startTime = tragsanetTimes[i];
+        const endTime = tragsanetTimes[i + 1] || null;
+        const existing = fichajes.find(f => {
+          const date = typeof f.date === 'string' ? f.date.split('T')[0] : format(new Date(f.date), 'yyyy-MM-dd');
+          return date === tragsanetImportDate && format(new Date(f.start_time), 'HH:mm') === startTime;
+        });
+
+        if (existing) {
+          if (!existing.end_time && endTime) {
+            await updateFichaje(existing.id, { end_time: `${tragsanetImportDate}T${endTime}:00` });
+            completed += 1;
+          } else {
+            skipped += 1;
+          }
+          continue;
+        }
+
+        await createFichaje({
+          date: tragsanetImportDate,
+          start_time: `${tragsanetImportDate}T${startTime}:00`,
+          end_time: endTime ? `${tragsanetImportDate}T${endTime}:00` : null,
+          manual: false
+        });
+        created += 1;
+      }
+
+      await fetchData();
+      setShowTragsanetImport(false);
+      setTragsanetImportText('');
+      alert(`Importación completada: ${created} fichaje(s) creados, ${completed} salida(s) añadidas${skipped ? `, ${skipped} ya existentes` : ''}.`);
+    } catch (err) {
+      console.error('Error importing Tragsanet fichajes:', err);
+      await fetchData();
+      setError(`La importación se interrumpió. Creados: ${created}; salidas añadidas: ${completed}; ya existentes: ${skipped}. ${err.message || ''}`);
+    } finally {
+      setIsImportingTragsanet(false);
     }
   };
 
@@ -709,6 +794,20 @@ function App() {
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                     <button
                       className="btn-icon"
+                      title="Importar fichajes copiados de Tragsanet"
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--primary)', padding: '0.35rem 0.6rem', fontSize: '0.8rem' }}
+                      onClick={() => {
+                        setTragsanetImportDate(selectedDateTodayStr);
+                        setTragsanetImportText('');
+                        setError(null);
+                        setShowTragsanetImport(true);
+                      }}
+                    >
+                      <Plus size={16} />
+                      <span>Importar Tragsanet</span>
+                    </button>
+                    <button
+                      className="btn-icon"
                       title="Añadir registro manual"
                       style={{ color: 'var(--success)', marginRight: '0.5rem' }}
                       onClick={() => {
@@ -1024,6 +1123,56 @@ function App() {
 
 
         {/* Modals */}
+        {showTragsanetImport && (
+          <div className="modal-overlay">
+            <div className="glass-card modal-content" style={{ maxWidth: '520px', width: '90%' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                <h3>Importar fichajes de Tragsanet</h3>
+                <button onClick={() => setShowTragsanetImport(false)} className="btn-icon"><X size={20} /></button>
+              </div>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
+                Tragsanet se muestra desde otro dominio y no se puede leer automáticamente. En la tabla de Tragsanet, copia únicamente las horas de un día y pégalas aquí. Se emparejarán en orden: entrada, salida, entrada, salida.
+              </p>
+              <div style={{ marginBottom: '1rem' }}>
+                <label className="stat-label">Día de los fichajes</label>
+                <input
+                  type="date"
+                  value={tragsanetImportDate}
+                  onChange={(e) => setTragsanetImportDate(e.target.value)}
+                  className="input-field"
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.5rem' }}>
+                <button className="btn-icon" onClick={readTragsanetClipboard} style={{ fontSize: '0.8rem', padding: '0.4rem 0.7rem' }}>
+                  Leer portapapeles
+                </button>
+              </div>
+              <textarea
+                value={tragsanetImportText}
+                onChange={(e) => setTragsanetImportText(e.target.value)}
+                className="input-field"
+                rows={4}
+                placeholder="Ejemplo: 06:56 10:02 10:26 13:58"
+                aria-label="Horas copiadas de Tragsanet"
+              />
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.5rem 0 1rem' }}>
+                {tragsanetTimes.length
+                  ? `${Math.ceil(tragsanetTimes.length / 2)} fichaje(s) detectado(s): ${Array.from({ length: Math.ceil(tragsanetTimes.length / 2) }, (_, index) => `${tragsanetTimes[index * 2]} - ${tragsanetTimes[index * 2 + 1] || 'en curso'}`).join(', ')}`
+                  : 'Si el navegador no puede leer el portapapeles, pega las horas manualmente.'}
+              </p>
+              {error && <p style={{ color: 'var(--danger)', fontSize: '0.85rem', marginBottom: '1rem' }}>{error}</p>}
+              <button
+                className="btn-primary"
+                style={{ width: '100%' }}
+                onClick={importTragsanetFichajes}
+                disabled={!tragsanetTimes.length || isImportingTragsanet}
+              >
+                {isImportingTragsanet ? 'Importando...' : 'Importar fichajes'}
+              </button>
+            </div>
+          </div>
+        )}
+
         {showManualEntry && (
           <div className="modal-overlay">
             <div className="glass-card modal-content" style={{ maxWidth: '400px', width: '90%' }}>

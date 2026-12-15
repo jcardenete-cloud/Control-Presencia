@@ -354,12 +354,25 @@ body.mode-corporate {
     overflow-x: auto;
     padding-bottom: 0.5rem;
     gap: 0.5rem;
+    min-width: 0;
+    touch-action: pan-x;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
   }
 
   .sidebar-item {
     white-space: nowrap;
-    padding: 0.6rem 1rem;
-    width: auto;
+    padding: 0.6rem;
+    flex: 0 0 44px;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sidebar-item:hover {
+    transform: none;
   }
 
   .sidebar-item span {

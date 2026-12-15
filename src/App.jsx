@@ -761,6 +761,7 @@ function App() {
         <div className="sidebar-nav">
           <button
             className={`sidebar-item ${activeTab === 'today' ? 'active' : ''}`}
+            aria-label="Fichajes de hoy"
             onClick={() => setActiveTab('today')}
           >
             <Clock size={20} />
@@ -768,6 +769,7 @@ function App() {
           </button>
           <button
             className={`sidebar-item ${activeTab === 'projection' ? 'active' : ''}`}
+            aria-label="Proyección"
             onClick={() => setActiveTab('projection')}
           >
             <History size={20} />
@@ -775,6 +777,7 @@ function App() {
           </button>
           <button
             className={`sidebar-item ${activeTab === 'weekly' ? 'active' : ''}`}
+            aria-label="Historial Semanal"
             onClick={() => setActiveTab('weekly')}
           >
             <Calendar size={20} />
@@ -782,6 +785,7 @@ function App() {
           </button>
           <button
             className={`sidebar-item ${activeTab === 'tragsanet' ? 'active' : ''}`}
+            aria-label="Mis Datos Tragsanet"
             onClick={() => setActiveTab('tragsanet')}
           >
             <User size={20} />

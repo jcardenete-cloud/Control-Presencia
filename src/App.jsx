@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Clock,
   LogIn,
@@ -103,6 +103,9 @@ function App() {
   const [tragsanetImportDate, setTragsanetImportDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [tragsanetImportText, setTragsanetImportText] = useState('');
   const [isImportingTragsanet, setIsImportingTragsanet] = useState(false);
+  const [isCapturingTragsanet, setIsCapturingTragsanet] = useState(false);
+  const [isTragsanetFrameLoaded, setIsTragsanetFrameLoaded] = useState(false);
+  const tragsanetIframeRef = useRef(null);
   const [activeTab, setActiveTab] = useState('today'); // 'today', 'weekly', 'projection'
   const [selectedWeekDate, setSelectedWeekDate] = useState(new Date());
   const [manualTime, setManualTime] = useState(format(new Date(), 'HH:mm'));
@@ -279,6 +282,12 @@ function App() {
   }, [activeTab, loggedInUser]);
 
   useEffect(() => {
+    if (activeTab !== 'tragsanet') {
+      setIsTragsanetFrameLoaded(false);
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
     // Update calculation time every 30s (display clock is handled by LiveClock component)
     const timer = setInterval(() => setCurrentTime(new Date()), 30000);
     return () => clearInterval(timer);
@@ -383,6 +392,68 @@ function App() {
       setError(null);
     } catch (err) {
       setError(`No se pudo leer el portapapeles (${err.message || 'permiso denegado'}). Pega las horas directamente en el cuadro de texto.`);
+    }
+  };
+
+  const captureTragsanetFichajes = (date) => {
+    const iframeWindow = tragsanetIframeRef.current?.contentWindow;
+    if (!iframeWindow || !isTragsanetFrameLoaded) {
+      setError('No está disponible la página de Tragsanet. Abre «Mis Datos Tragsanet» e inténtalo de nuevo.');
+      return;
+    }
+
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const finishCapture = (handler, timeoutId) => {
+      window.removeEventListener('message', handler);
+      clearTimeout(timeoutId);
+      setIsCapturingTragsanet(false);
+    };
+
+    setError(null);
+    setIsCapturingTragsanet(true);
+
+    const handleResponse = (event) => {
+      const response = event.data;
+      if (
+        event.origin !== 'https://extranet.tragsa.es' ||
+        event.source !== iframeWindow ||
+        response?.source !== 'control-presencia-tragsanet-extension' ||
+        response?.type !== 'CAPTURE_FICHAJES_RESULT' ||
+        response?.requestId !== requestId
+      ) return;
+
+      finishCapture(handleResponse, timeoutId);
+      if (response.error) {
+        setError(response.error);
+        return;
+      }
+
+      if (!Array.isArray(response.times) || response.times.length === 0) {
+        setError(`No se encontraron fichajes para ${format(new Date(`${date}T00:00:00`), 'dd/MM/yyyy')}. Comprueba que esa semana esté seleccionada en Tragsanet.`);
+        return;
+      }
+
+      setTragsanetImportDate(date);
+      setTragsanetImportText(response.times.join(' '));
+      setShowTragsanetImport(true);
+    };
+
+    const timeoutId = setTimeout(() => {
+      finishCapture(handleResponse, timeoutId);
+      setError('La extensión no respondió. Comprueba que está instalada y activa, y recarga la página de Tragsanet.');
+    }, 8000);
+
+    window.addEventListener('message', handleResponse);
+    try {
+      iframeWindow.postMessage({
+        source: 'control-presencia-app',
+        type: 'CAPTURE_FICHAJES',
+        requestId,
+        date
+      }, 'https://extranet.tragsa.es');
+    } catch (error) {
+      finishCapture(handleResponse, timeoutId);
+      setError(`No se pudo solicitar la captura a Tragsanet: ${error.message}`);
     }
   };
 
@@ -818,7 +889,7 @@ function App() {
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                     <button
                       className="btn-icon"
-                      title="Importar fichajes copiados de Tragsanet"
+                      title="Importar horas copiadas de Tragsanet"
                       style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--primary)', padding: '0.35rem 0.6rem', fontSize: '0.8rem' }}
                       onClick={() => {
                         setTragsanetImportDate(selectedDateTodayStr);
@@ -828,7 +899,7 @@ function App() {
                       }}
                     >
                       <Plus size={16} />
-                      <span>Importar Tragsanet</span>
+                      <span>Pegar fichajes</span>
                     </button>
                     <button
                       className="btn-icon"
@@ -1123,7 +1194,16 @@ function App() {
 
         {activeTab === 'tragsanet' && (
           <div className="animate-fade-in" style={{ width: '85%', maxWidth: '1100px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+              <button
+                className="btn-primary"
+                onClick={() => captureTragsanetFichajes(selectedDateTodayStr)}
+                disabled={!isTragsanetFrameLoaded || isCapturingTragsanet}
+              >
+                {isCapturingTragsanet
+                  ? 'Capturando...'
+                  : `Capturar fichajes del ${format(selectedDateForTodayTab, 'dd/MM/yyyy')}`}
+              </button>
               <a
                 href="https://extranet.tragsa.es/TRAGSANET/SistemasInformacion/Aplicacion/Utilidades/DatosUsuario.aspx?Tab=4"
                 target="_blank"
@@ -1137,7 +1217,9 @@ function App() {
             </div>
             <div className="glass-card" style={{ width: '100%', padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: '820px', maxHeight: '895px' }}>
               <iframe
+                ref={tragsanetIframeRef}
                 src="https://extranet.tragsa.es/TRAGSANET/SistemasInformacion/Aplicacion/Utilidades/DatosUsuario.aspx?Tab=4"
+                onLoad={() => setIsTragsanetFrameLoaded(true)}
                 style={{ flex: 1, width: '100%', height: '100%', border: 'none', background: 'white' }}
                 title="Tragsanet Datos Usuario"
               />
@@ -1155,7 +1237,7 @@ function App() {
                 <button onClick={() => setShowTragsanetImport(false)} className="btn-icon"><X size={20} /></button>
               </div>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-                Tragsanet se muestra desde otro dominio y no se puede leer automáticamente. En la tabla de Tragsanet, copia únicamente las horas de un día y pégalas aquí. Se emparejarán en orden: entrada, salida, entrada, salida.
+                La captura directa requiere la extensión de Chrome. Si no está instalada, puedes copiar las horas de un solo día, leer el portapapeles o pegarlas aquí. Se emparejarán en orden: entrada, salida, entrada, salida.
               </p>
               <div style={{ marginBottom: '1rem' }}>
                 <label className="stat-label">Día de los fichajes</label>

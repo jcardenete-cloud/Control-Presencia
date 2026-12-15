@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Control de Presencia - Tragsanet",
+  "version": "1.0.0",
+  "description": "Permite importar los fichajes visibles de Tragsanet en Control de Presencia.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://extranet.tragsa.es/TRAGSANET/SistemasInformacion/Aplicacion/Utilidades/DatosUsuario.aspx*"
+      ],
+      "js": ["tragsanet-content.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ]
+}

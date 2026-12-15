@@ -25,9 +25,10 @@ La interfaz se conecta directamente a Supabase. Si también quieres usar el serv
    node server/index.js
 
 ## Importar fichajes desde Tragsanet
-La vista de Tragsanet está alojada en otro dominio y el navegador no permite que esta aplicación lea su contenido directamente. Para importar los registros de un día:
-1. Copia de la tabla de Tragsanet únicamente las horas de ese día.
-2. En «Fichajes de hoy», selecciona la fecha correspondiente y pulsa «Importar Tragsanet».
-3. Lee el portapapeles o pega las horas manualmente y confirma la importación.
+La extensión opcional de Chrome permite leer la tabla visible de Tragsanet desde «Mis Datos Tragsanet»:
+1. Abre `chrome://extensions`, activa «Modo de desarrollador» y pulsa «Cargar descomprimida».
+2. Selecciona la carpeta `browser-extension` de este repositorio y acepta el permiso limitado a `extranet.tragsa.es`.
+3. Recarga la aplicación y Tragsanet, selecciona en la aplicación la fecha que quieras importar y asegúrate de que Tragsanet muestra la semana que la contiene.
+4. En «Mis Datos Tragsanet», pulsa «Capturar fichajes». Revisa las horas detectadas y confirma «Importar fichajes».
 
-Las horas se emparejan por orden (entrada/salida). Si queda una hora sin pareja, se crea una entrada en curso. Los fichajes con la misma hora de entrada no se duplican; si ya existía una entrada en curso, se completa con la salida copiada.
+La extensión no envía datos a terceros ni accede a credenciales: lee las horas de la tabla visible y las pasa a la aplicación. Si no está instalada, sigue disponible la importación manual mediante portapapeles. Las horas se emparejan por orden; una hora sin pareja queda como entrada en curso y las entradas ya existentes no se duplican.

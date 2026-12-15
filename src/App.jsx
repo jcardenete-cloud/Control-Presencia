@@ -352,13 +352,37 @@ function App() {
 
   const readTragsanetClipboard = async () => {
     try {
-      if (!navigator.clipboard?.readText) {
+      if (!navigator.clipboard?.readText && !navigator.clipboard?.read) {
         throw new Error('El navegador no permite leer el portapapeles desde esta página.');
       }
-      setTragsanetImportText(await navigator.clipboard.readText());
+      let clipboardText = navigator.clipboard.readText
+        ? await navigator.clipboard.readText()
+        : '';
+
+      if (!clipboardText.trim() && navigator.clipboard.read) {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          if (item.types.includes('text/plain')) {
+            clipboardText = await (await item.getType('text/plain')).text();
+          }
+          if (!clipboardText.trim() && item.types.includes('text/html')) {
+            const html = await (await item.getType('text/html')).text();
+            const copiedContent = new DOMParser().parseFromString(html, 'text/html');
+            clipboardText = copiedContent.body.innerText || copiedContent.body.textContent || '';
+          }
+          if (clipboardText.trim()) break;
+        }
+      }
+
+      if (!clipboardText.trim()) {
+        setError('El portapapeles está vacío o no contiene texto legible. Copia las horas de Tragsanet o pégalas directamente.');
+        return;
+      }
+
+      setTragsanetImportText(clipboardText);
       setError(null);
     } catch (err) {
-      setError('No se pudo leer el portapapeles. Copia las horas de Tragsanet y pégalas en el cuadro de texto.');
+      setError(`No se pudo leer el portapapeles (${err.message || 'permiso denegado'}). Pega las horas directamente en el cuadro de texto.`);
     }
   };
 

@@ -31,4 +31,4 @@ La extensión opcional de Chrome permite leer la tabla visible de Tragsanet desd
 3. Recarga la aplicación y Tragsanet, selecciona en la aplicación la fecha que quieras importar y asegúrate de que Tragsanet muestra la semana que la contiene.
 4. En «Mis Datos Tragsanet», pulsa «Capturar fichajes». Revisa las horas detectadas y confirma «Importar fichajes».
 
-La extensión no envía datos a terceros ni accede a credenciales: lee las horas de la tabla visible y las pasa a la aplicación. Si no está instalada, sigue disponible la importación manual mediante portapapeles. Las horas se emparejan por orden; una hora sin pareja queda como entrada en curso y las entradas ya existentes no se duplican.
+La extensión no envía datos a terceros ni accede a credenciales: lee las horas de la tabla visible y las pasa a la aplicación. Si no está instalada, sigue disponible la importación manual mediante portapapeles. Las horas anteriores a las 07:00 se ajustan a las 07:00. Las horas se emparejan por orden; una hora sin pareja queda como entrada en curso y las entradas ya existentes no se duplican.

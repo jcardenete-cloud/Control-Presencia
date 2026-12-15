@@ -358,6 +358,11 @@ function App() {
   };
 
   const tragsanetTimes = tragsanetImportText.match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/g) || [];
+  const normalizedTragsanetTimes = tragsanetTimes.map((time) => {
+    const [hours, minutes] = time.split(':').map(Number);
+    if (hours * 60 + minutes < 7 * 60) return '07:00';
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+  });
 
   const readTragsanetClipboard = async () => {
     try {
@@ -463,7 +468,7 @@ function App() {
       return;
     }
 
-    if (!tragsanetTimes.length) {
+    if (!normalizedTragsanetTimes.length) {
       setError('No se detectaron horas. Pega las horas de un solo día, por ejemplo: 08:00 10:00 10:15 14:00.');
       return;
     }
@@ -472,8 +477,8 @@ function App() {
       const [hours, minutes] = time.split(':').map(Number);
       return hours * 60 + minutes;
     };
-    if (tragsanetTimes.some((time, index) => index > 0 && timeToMinutes(time) <= timeToMinutes(tragsanetTimes[index - 1]))) {
-      setError('Las horas deben estar en orden cronológico y no repetirse.');
+    if (normalizedTragsanetTimes.some((time, index) => index > 0 && timeToMinutes(time) <= timeToMinutes(normalizedTragsanetTimes[index - 1]))) {
+      setError('Tras ajustar las horas anteriores a 07:00, las marcas deben estar en orden cronológico y no repetirse.');
       return;
     }
 
@@ -484,9 +489,9 @@ function App() {
     setError(null);
 
     try {
-      for (let i = 0; i < tragsanetTimes.length; i += 2) {
-        const startTime = tragsanetTimes[i];
-        const endTime = tragsanetTimes[i + 1] || null;
+      for (let i = 0; i < normalizedTragsanetTimes.length; i += 2) {
+        const startTime = normalizedTragsanetTimes[i];
+        const endTime = normalizedTragsanetTimes[i + 1] || null;
         const existing = fichajes.find(f => {
           const date = typeof f.date === 'string' ? f.date.split('T')[0] : format(new Date(f.date), 'yyyy-MM-dd');
           return date === tragsanetImportDate && format(new Date(f.start_time), 'HH:mm') === startTime;
@@ -1261,9 +1266,12 @@ function App() {
                 placeholder="Ejemplo: 06:56 10:02 10:26 13:58"
                 aria-label="Horas copiadas de Tragsanet"
               />
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.5rem 0' }}>
+                Las horas anteriores a las 07:00 se importarán como 07:00.
+              </p>
               <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.5rem 0 1rem' }}>
-                {tragsanetTimes.length
-                  ? `${Math.ceil(tragsanetTimes.length / 2)} fichaje(s) detectado(s): ${Array.from({ length: Math.ceil(tragsanetTimes.length / 2) }, (_, index) => `${tragsanetTimes[index * 2]} - ${tragsanetTimes[index * 2 + 1] || 'en curso'}`).join(', ')}`
+                {normalizedTragsanetTimes.length
+                  ? `${Math.ceil(normalizedTragsanetTimes.length / 2)} fichaje(s) detectado(s): ${Array.from({ length: Math.ceil(normalizedTragsanetTimes.length / 2) }, (_, index) => `${normalizedTragsanetTimes[index * 2]} - ${normalizedTragsanetTimes[index * 2 + 1] || 'en curso'}`).join(', ')}`
                   : 'Si el navegador no puede leer el portapapeles, pega las horas manualmente.'}
               </p>
               {error && <p style={{ color: 'var(--danger)', fontSize: '0.85rem', marginBottom: '1rem' }}>{error}</p>}
@@ -1271,7 +1279,7 @@ function App() {
                 className="btn-primary"
                 style={{ width: '100%' }}
                 onClick={importTragsanetFichajes}
-                disabled={!tragsanetTimes.length || isImportingTragsanet}
+                disabled={!normalizedTragsanetTimes.length || isImportingTragsanet}
               >
                 {isImportingTragsanet ? 'Importando...' : 'Importar fichajes'}
               </button>

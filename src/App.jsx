@@ -1191,24 +1191,26 @@ function App() {
         {activeTab === 'tragsanet' && (
           <div className="animate-fade-in" style={{ width: '85%', maxWidth: '1100px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <span className="stat-label">Día de los fichajes</span>
-                <input
-                  type="date"
-                  className="input-field"
-                  style={{ width: 'auto', marginTop: 0 }}
-                  value={tragsanetCaptureDate}
-                  onChange={(e) => setTragsanetCaptureDate(e.target.value)}
-                  aria-label="Día de los fichajes que se capturarán"
-                />
-              </label>
-              <button
-                className="btn-primary"
-                onClick={() => captureTragsanetFichajes(tragsanetCaptureDate)}
-                disabled={!tragsanetCaptureDate || !isTragsanetFrameLoaded || isCapturingTragsanet}
-              >
-                {isCapturingTragsanet ? 'Capturando...' : 'Capturar fichajes'}
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <span className="stat-label">Día de los fichajes</span>
+                  <input
+                    type="date"
+                    className="input-field"
+                    style={{ width: 'auto', marginTop: 0 }}
+                    value={tragsanetCaptureDate}
+                    onChange={(e) => setTragsanetCaptureDate(e.target.value)}
+                    aria-label="Día de los fichajes que se capturarán"
+                  />
+                </label>
+                <button
+                  className="btn-primary"
+                  onClick={() => captureTragsanetFichajes(tragsanetCaptureDate)}
+                  disabled={!tragsanetCaptureDate || !isTragsanetFrameLoaded || isCapturingTragsanet}
+                >
+                  {isCapturingTragsanet ? 'Capturando...' : 'Capturar fichajes'}
+                </button>
+              </div>
               <a
                 href="https://extranet.tragsa.es/TRAGSANET/SistemasInformacion/Aplicacion/Utilidades/DatosUsuario.aspx?Tab=4"
                 target="_blank"

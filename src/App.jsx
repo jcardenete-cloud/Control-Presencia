@@ -899,20 +899,6 @@ function App() {
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                     <button
                       className="btn-icon"
-                      title="Importar horas copiadas de Tragsanet"
-                      style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--primary)', padding: '0.35rem 0.6rem', fontSize: '0.8rem' }}
-                      onClick={() => {
-                        setTragsanetImportDate(selectedDateTodayStr);
-                        setTragsanetImportText('');
-                        setError(null);
-                        setShowTragsanetImport(true);
-                      }}
-                    >
-                      <Plus size={16} />
-                      <span>Pegar fichajes</span>
-                    </button>
-                    <button
-                      className="btn-icon"
                       title="Añadir registro manual"
                       style={{ color: 'var(--success)', marginRight: '0.5rem' }}
                       onClick={() => {
